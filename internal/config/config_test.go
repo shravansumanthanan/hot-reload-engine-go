@@ -1,7 +1,9 @@
 package config_test
 
 import (
+	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -141,7 +143,7 @@ func TestMergeWithFlags(t *testing.T) {
 }
 
 func TestWriteExampleConfig(t *testing.T) {
-	tmpFile := t.TempDir() + "/test_example.yaml"
+	tmpFile := filepath.Join(t.TempDir(), "test_example.yaml")
 
 	if err := config.WriteExampleConfig(tmpFile); err != nil {
 		t.Fatalf("Failed to write example config: %v", err)
@@ -167,6 +169,68 @@ func TestWriteExampleConfig(t *testing.T) {
 	}
 	if !strings.Contains(content, "exec:") {
 		t.Error("Example config missing 'exec' field")
+	}
+}
+
+func TestWriteExampleConfigRejectsExistingFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "existing.yaml")
+	original := []byte("keep this configuration\n")
+	if err := os.WriteFile(path, original, 0600); err != nil {
+		t.Fatalf("Failed to create existing config: %v", err)
+	}
+
+	if err := config.WriteExampleConfig(path); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("Expected existing-file error, got: %v", err)
+	}
+
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("Failed to read existing config: %v", err)
+	}
+	if string(content) != string(original) {
+		t.Fatalf("Existing config was modified: got %q", content)
+	}
+}
+
+func TestWriteExampleConfigRejectsSymlink(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target.yaml")
+	link := filepath.Join(dir, "example.yaml")
+	original := []byte("keep this target\n")
+	if err := os.WriteFile(target, original, 0600); err != nil {
+		t.Fatalf("Failed to create symlink target: %v", err)
+	}
+	if err := os.Symlink(target, link); err != nil {
+		t.Skipf("Symlinks are unavailable: %v", err)
+	}
+
+	if err := config.WriteExampleConfig(link); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("Expected symlink-path error, got: %v", err)
+	}
+
+	content, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatalf("Failed to read symlink target: %v", err)
+	}
+	if string(content) != string(original) {
+		t.Fatalf("Symlink target was modified: got %q", content)
+	}
+}
+
+func TestWriteExampleConfigRejectsDanglingSymlink(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "missing.yaml")
+	link := filepath.Join(dir, "example.yaml")
+	if err := os.Symlink(target, link); err != nil {
+		t.Skipf("Symlinks are unavailable: %v", err)
+	}
+
+	if err := config.WriteExampleConfig(link); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("Expected dangling-symlink error, got: %v", err)
+	}
+
+	if _, err := os.Stat(target); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("Dangling symlink target was created: %v", err)
 	}
 }
 
