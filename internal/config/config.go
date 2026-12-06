@@ -179,11 +179,6 @@ proxy: "8080:8081"
 log_level: info
 `
 
-// WriteExampleConfig writes an example configuration file.
-func WriteExampleConfig(path string) error {
-	return os.WriteFile(path, []byte(ExampleConfig), 0644)
-}
-
 // Default values
 const (
 	DefaultDebounceDelay        = 100 * time.Millisecond
