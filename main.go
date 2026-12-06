@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net"
 	"os"
 	"os/signal"
 	"runtime"
@@ -221,7 +222,7 @@ func setupProxy(proxyFlag string, cfg *Config) (*proxy.Proxy, error) {
 	if len(parts) != 2 {
 		return nil, fmt.Errorf("invalid proxy format, expected <listen_port>:<target_port>")
 	}
-	address := ":" + parts[0]
+	address := proxyListenAddress(parts[0])
 	targetAddr := "http://127.0.0.1:" + parts[1]
 
 	healthCheckURL := ""
@@ -230,6 +231,10 @@ func setupProxy(proxyFlag string, cfg *Config) (*proxy.Proxy, error) {
 	}
 
 	return proxy.New(address, targetAddr, healthCheckURL)
+}
+
+func proxyListenAddress(port string) string {
+	return net.JoinHostPort("127.0.0.1", port)
 }
 
 func runProxy(liveProxy *proxy.Proxy) func() {
