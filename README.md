@@ -78,7 +78,7 @@ hotreload --init
 hotreload
 ```
 
-`--init` generates a `.hotreload.yaml` pre-filled with sensible defaults. Edit it once, never again.
+`--init` creates a new `.hotreload.yaml` pre-filled with sensible defaults. It refuses to replace an existing file or symlink.
 
 ---
 
